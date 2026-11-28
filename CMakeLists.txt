@@ -76,6 +76,19 @@ set(ASTERINDES_HTML_RESOURCES
 	"development/res/ClientPage.html"
 )
 
+# Icons
+set(ASTERINDES_ICON_RESOURCES
+	"development/res/icons/add_resource_icon.svg"
+	"development/res/icons/broadcast_icon.svg"
+	"development/res/icons/edit_icon.svg"
+	"development/res/icons/icon_tag.svg"
+	"development/res/icons/image_resource_icon.svg"
+	"development/res/icons/server_connected_icon.svg"
+	"development/res/icons/server_not_connected_icon.svg"
+	"development/res/icons/unknown_resource_icon.svg"
+	"development/res/icons/video_resource_icon.svg"
+)
+
 # ============================================================================
 # 4. Dependencies (Find external packages)
 # ============================================================================
@@ -116,6 +129,15 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
 # 8. QML Module & Resources
 # ============================================================================
 
+# Function to set Qt resource aliases for a list of resources
+function(set_qt_resource_aliases target resource_list)
+	foreach(resource IN LISTS ${resource_list})
+		get_filename_component(resourceName "${resource}" NAME)
+		set_source_files_properties("${resource}" PROPERTIES QT_RESOURCE_ALIAS "${resourceName}")
+	endforeach()
+endfunction()
+
+
 # Add QML module
 qt_add_qml_module(${PROJECT_NAME}
 	URI ${PROJECT_NAME}
@@ -126,15 +148,19 @@ qt_add_qml_module(${PROJECT_NAME}
 )
 
 # Process HTML resources
-foreach(resource IN LISTS ASTERINDES_HTML_RESOURCES)
-	get_filename_component(resourceName "${resource}" NAME)
-	set_source_files_properties("${resource}" PROPERTIES QT_RESOURCE_ALIAS "${resourceName}")
-endforeach()
-
+set_qt_resource_aliases(${PROJECT_NAME} ASTERINDES_HTML_RESOURCES)
 qt_add_resources(${PROJECT_NAME} "HTML"
 	PREFIX "/html"
 	FILES
 		${ASTERINDES_HTML_RESOURCES}
+)
+
+# Icons for QML interface
+set_qt_resource_aliases(${PROJECT_NAME} ASTERINDES_ICON_RESOURCES)
+qt_add_resources(${PROJECT_NAME} "ICONS"
+	PREFIX "/icons"
+	FILES
+		${ASTERINDES_ICON_RESOURCES}
 )
 
 # ============================================================================

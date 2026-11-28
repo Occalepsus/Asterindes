@@ -16,6 +16,11 @@ Item {
 	property bool hasValidSelection: projectWindow.resourcesViewModel && projectWindow.resourcesViewModel.selectedResourceIndex >= 0
 	
 	anchors.fill: parent
+	
+	onPreviewResourceChanged: {
+		// When changing the previewed resource, force focus to the panel
+		resourcePreviewPanelRoot.forceActiveFocus()
+	}
 
 	Connections {
 		target: projectWindow.resourcesViewModel
@@ -35,28 +40,76 @@ Item {
 		ResourceDisplayComponent {
 			Layout.fillWidth: true
 			Layout.fillHeight: true
-			Layout.minimumHeight: 20
-			Layout.maximumWidth: parent.width
-			Layout.maximumHeight: parent.height - 20
 
 			resource: resourcePreviewPanelRoot.previewResource
 		}
 
-		// Resource name field, modifiable
-		TextField {
-			id: resourceNameField
-			Layout.fillWidth: false
-			placeholderText: "Nom affiché"
-			text: resourcePreviewPanelRoot.previewResource ? (resourcePreviewPanelRoot.previewResource.name || "") : ""
+		// Resource type and name field
+		RowLayout {
+			Layout.fillWidth: true
+			Layout.preferredHeight: resourceNameField.height
 
-			onAccepted: {
-				if (projectWindow.resourcesViewModel && resourcePreviewPanelRoot.previewResource) {
-					projectWindow.resourcesViewModel.renameResource(resourcePreviewPanelRoot.previewResource.resourceUrl, text)
+			// Resource type icon
+			Image {
+				Layout.fillHeight: true
+				Layout.preferredWidth: resourceNameField.height
+
+				source: getIconSource()
+
+				function getIconSource() {
+					return resourcePreviewPanelRoot.previewResource.resourceType == ResourceRegistry.Image ? "qrc:/icons/image_resource_icon.svg"
+						: resourcePreviewPanelRoot.previewResource.resourceType == ResourceRegistry.Video ? "qrc:/icons/video_resource_icon.svg"
+						: "qrc:/icons/unknown_resource_icon.svg"
 				}
-				parent.forceActiveFocus();
+			}
+
+			// Resource name that is editable
+			TextField {
+				id: resourceNameField
+
+				// Store the current resource text to set or reset input text
+				property string resourceText: resourcePreviewPanelRoot.previewResource ? (resourcePreviewPanelRoot.previewResource.name || "") : ""
+
+				Layout.fillWidth: true
+
+				leftPadding: 5
+				rightPadding: 5
+
+				background.visible: activeFocus
+				background.width: contentWidth + leftPadding + rightPadding
+
+				placeholderText: "Nom affiché"
+
+				onActiveFocusChanged: {
+					if (activeFocus) {
+						selectAll();
+					}
+					// Reset text if needed
+					else {
+						text = resourceText
+					}
+				}
+
+				onAccepted: {
+					if (projectWindow.resourcesViewModel && resourcePreviewPanelRoot.previewResource) {
+						projectWindow.resourcesViewModel.renameResource(resourcePreviewPanelRoot.previewResource.resourceUrl, text)
+					}
+					focus = false;
+				}
+
+				Keys.onEscapePressed: function(event) {
+					focus = false;
+					text = resourceText
+					event.accepted = true;
+				}
+
+				onResourceTextChanged: {
+					text = resourceText
+				}
 			}
 		}
 		
+		// The list of resource tags
 		Item {
 			id: resourceTags
 			Layout.fillWidth: true

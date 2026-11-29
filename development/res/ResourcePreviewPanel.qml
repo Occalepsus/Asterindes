@@ -325,6 +325,14 @@ Flickable {
 				}
 				return res;
 			}
+
+			MouseArea {
+				anchors.fill: parent
+				hoverEnabled: true
+				ToolTip.delay: 300
+				ToolTip.visible: containsMouse
+				ToolTip.text: parent.text
+			}
 		}
 	}
 	

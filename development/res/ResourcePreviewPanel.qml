@@ -336,35 +336,26 @@ Flickable {
 		color: "#888888"
 	}
 
-	Column {
-		anchors.right: parent.right
-		anchors.bottom: parent.bottom
-		anchors.margins: 10
-		spacing: 8
-
-		Button {
-			enabled: resourcePreviewPanelRoot.hasValidSelection
-			text: "🗑"
-			width: 32
-			height: 32
-
-			onClicked: {
-				if (projectWindow.resourcesViewModel && resourcePreviewPanelRoot.hasValidSelection) {
-					projectWindow.resourcesViewModel.removeResources([resourcePreviewPanelRoot.previewResource.resourceUrl])
+	ContextMenu.menu: Menu {
+		MenuItem {
+			text: qsTr("Broadcast")
+			onTriggered: {
+				if (projectWindow.projectViewModel && resourcePreviewPanelRoot.hasValidSelection) {
+					projectWindow.projectViewModel.setBroadcastedResourceUrl(resourcePreviewPanelRoot.previewResource.resourceUrl)
 				}
 			}
 		}
-
-		Button {
-			enabled: resourcePreviewPanelRoot.hasValidSelection
-
-			text: "⇣"
-			width: 32
-			height: 32
-
-			onClicked: {
-				if (projectWindow.projectViewModel && resourcePreviewPanelRoot.hasValidSelection) {
-					projectWindow.projectViewModel.setBroadcastedResourceUrl(resourcePreviewPanelRoot.previewResource.resourceUrl)
+		MenuItem {
+			text: qsTr("Rename")
+			onTriggered: {
+				resourceNameField.forceActiveFocus()
+			}
+		}
+		MenuItem {
+			text: qsTr("Delete")
+			onTriggered: {
+				if (projectWindow.resourcesViewModel && resourcePreviewPanelRoot.hasValidSelection) {
+					projectWindow.resourcesViewModel.removeResources([resourcePreviewPanelRoot.previewResource.resourceUrl])
 				}
 			}
 		}

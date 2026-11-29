@@ -3,8 +3,9 @@ import Asterindes 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtCore
 
-Item {
+Flickable {
 	id: resourcePreviewPanelRoot
 
 	property int tagRevision: 0
@@ -15,11 +16,38 @@ Item {
 	}
 	property bool hasValidSelection: projectWindow.resourcesViewModel && projectWindow.resourcesViewModel.selectedResourceIndex >= 0
 	
+	property int resourcePreviewHeight: previewResourceMaximumHeight
+	readonly property int previewResourceMinimumHeight: 200
+	readonly property int previewResourceMaximumHeight: resourcePreviewPanelRoot.height - resourcePreviewSizeDragHandle.height - resourceIconAndNameRow.height - resourceTags.height
+		
 	anchors.fill: parent
+	clip: true
 	
+	contentWidth: width
+	contentHeight: resourcePreviewColumn.implicitHeight
+	boundsBehavior: Flickable.StopAtBounds
+	
+	ScrollBar.vertical: ScrollBar {
+		policy: ScrollBar.AsNeeded
+	}
+
 	onPreviewResourceChanged: {
 		// When changing the previewed resource, force focus to the panel
 		resourcePreviewPanelRoot.forceActiveFocus()
+	}
+	
+	function clampResourcePreviewHeight(pHeight) {
+		return Math.min(
+			Math.max(pHeight, previewResourceMinimumHeight),
+			previewResourceMaximumHeight
+		)
+	}
+
+	Component.onCompleted: {
+		resourcePreviewHeight = clampResourcePreviewHeight(uiSettings.resourcePreviewHeight)
+	}
+	onHeightChanged: {
+		resourcePreviewHeight = clampResourcePreviewHeight(uiSettings.resourcePreviewHeight)
 	}
 
 	Connections {
@@ -32,22 +60,72 @@ Item {
 		}
 	}
 	
-	ColumnLayout {
-		anchors.fill: parent
+	Settings {
+		id: uiSettings
+		category: "ResourcePreviewPanel"
+
+		property int resourcePreviewHeight: resourcePreviewPanelRoot.previewResourceMinimumHeight
+	}
+
+	Column {
+		id: resourcePreviewColumn
+
+		//anchors.fill: parent
+		anchors.left: parent.left
+		anchors.right: parent.right
+		anchors.top: parent.top
+
 		visible: resourcePreviewPanelRoot.hasValidSelection
 
 		// Resource preview display
 		ResourceDisplayComponent {
-			Layout.fillWidth: true
-			Layout.fillHeight: true
+			anchors.left: parent.left
+			anchors.right: parent.right
+
+			height: resourcePreviewPanelRoot.resourcePreviewHeight
 
 			resource: resourcePreviewPanelRoot.previewResource
 		}
 
-		// Resource type and name field
+		Item {
+			id: resourcePreviewSizeDragHandle
+			
+			anchors.left: parent.left
+			anchors.right: parent.right
+
+			height: 5
+
+			MouseArea {
+				id: resourcePreviewSizeDragArea
+
+				anchors.fill: parent
+				
+				cursorShape: Qt.SizeVerCursor
+				
+				drag.target: parent
+				drag.axis: Drag.YAxis
+				drag.minimumY: resourcePreviewPanelRoot.previewResourceMinimumHeight
+				drag.maximumY: resourcePreviewPanelRoot.previewResourceMaximumHeight
+			}
+
+			onYChanged: {
+				if (resourcePreviewSizeDragArea.drag.active) {
+					const newHeight = resourcePreviewPanelRoot.clampResourcePreviewHeight(y)
+
+					resourcePreviewPanelRoot.resourcePreviewHeight = newHeight
+					uiSettings.resourcePreviewHeight = newHeight
+				}
+			}
+		}
+
+		// Resource type icon and name field
 		RowLayout {
-			Layout.fillWidth: true
-			Layout.preferredHeight: resourceNameField.height
+			id: resourceIconAndNameRow
+
+			anchors.left: parent.left
+			anchors.right: parent.right
+				
+			height: resourceNameField.height
 
 			// Resource type icon
 			Image {
@@ -112,8 +190,26 @@ Item {
 		// The list of resource tags
 		Item {
 			id: resourceTags
-			Layout.fillWidth: true
-			Layout.preferredHeight: Math.max(24, tagsFlow.implicitHeight)
+			anchors.left: parent.left
+			anchors.right: parent.right
+			
+			height: Math.max(24, tagsFlow.implicitHeight)
+
+			onActiveFocusChanged: {
+				if (activeFocus) {
+					if (resourcePreviewPanelRoot.previewResource) {
+						tagSelectionPopup.open()
+					}
+				}
+				else {
+					tagSelectionPopup.close()
+				}
+			}
+
+			Keys.onEscapePressed: function(event) {
+				focus = false;
+				event.accepted = true;
+			}
 
 			Flow {
 				id: tagsFlow
@@ -163,7 +259,8 @@ Item {
 				acceptedButtons: Qt.LeftButton
 
 				onTapped: {
-				    if (resourcePreviewPanelRoot.previewResource) {
+					resourceTags.forceActiveFocus()
+					if (resourcePreviewPanelRoot.previewResource) {
 						tagSelectionPopup.open()
 					}
 				}
@@ -208,6 +305,25 @@ Item {
 						tagSelectionPopup.refreshTagSelectionData();
 					}
 				}
+			}
+		}
+
+		// The resource url
+		Text {
+			anchors.left: parent.left
+			anchors.right: parent.right
+
+			elide: Text.ElideMiddle
+
+			text: resourcePreviewPanelRoot.previewResource ? removeFileScheme(resourcePreviewPanelRoot.previewResource.resourceUrl.toString()) : ""
+
+			function removeFileScheme(dir) {
+				const scheme = "file:///"
+				let res = dir;
+				if (dir.startsWith(scheme)) {
+					res = dir.substring(scheme.length, dir.length)
+				}
+				return res;
 			}
 		}
 	}
